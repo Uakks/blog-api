@@ -2,8 +2,8 @@
 
 from django.urls import reverse_lazy
 
-from settings.conf import BASE_DIR, BLOG_ALLOWED_HOSTS, BLOG_SECRET_KEY
-
+from settings.conf import BASE_DIR, BLOG_ALLOWED_HOSTS, BLOG_REDIS_URL, BLOG_SECRET_KEY
+from datetime import timedelta
 
 SECRET_KEY = BLOG_SECRET_KEY
 ALLOWED_HOSTS = BLOG_ALLOWED_HOSTS
@@ -74,11 +74,44 @@ DJANGO_AND_THIRD_PARTY_APPS = [
     "unfold.contrib.forms",
 ]
 
+
 PROJECT_APPS = [
     "apps.auths.apps.AuthsConfig",
     "apps.blog.apps.BlogConfig",
 ]
 
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ),
+    "DEFAULT_PERMISSION_CLASSES": (
+        "rest_framework.permissions.IsAuthenticated",
+    ),
+}
+
+ACCESS_TOKEN_MINUTES = 15
+REFRESH_TOKEN_DAYS = 1
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(
+        minutes=ACCESS_TOKEN_MINUTES
+    ),
+    "REFRESH_TOKEN_LIFETIME": timedelta(
+        days=REFRESH_TOKEN_DAYS
+    ),
+    "AUTH_HEADER_TYPES": ("Bearer",),
+}
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": BLOG_REDIS_URL,
+    }
+}
+
+CELERY_BROKER_URL = BLOG_REDIS_URL
+CELERY_TASK_IGNORE_RESULT = True
 INSTALLED_APPS = DJANGO_AND_THIRD_PARTY_APPS + PROJECT_APPS
 
 MIDDLEWARE = [
@@ -90,6 +123,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+
 
 ROOT_URLCONF = "settings.urls"
 WSGI_APPLICATION = "settings.wsgi.application"
